@@ -9,6 +9,9 @@ public class VelopackBootstrapperTests : IDisposable
     private readonly string _globalPinFile;
     private readonly string _appPinFile;
     private readonly string? _originalEnvVar;
+    private readonly string _originalSettingsRoot;
+    private readonly string _originalLogFolder;
+    private readonly string _sandbox;
     private const string TestAppName = "TestApp";
 
     public VelopackBootstrapperTests()
@@ -16,33 +19,24 @@ public class VelopackBootstrapperTests : IDisposable
         // Store original environment variable
         _originalEnvVar = Environment.GetEnvironmentVariable("VELOPACK_CHANNEL");
 
+        // Every test gets its own empty folder in place of %LOCALAPPDATA% and C:\Temp, so the
+        // real channel and pin files that installed apps read are never touched.
+        _originalSettingsRoot = VelopackBootstrapper.SettingsRoot;
+        _originalLogFolder = VelopackBootstrapper.LogFolder;
+        _sandbox = Path.Combine(Path.GetTempPath(), "Automation.Velopack.UnitTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_sandbox);
+        VelopackBootstrapper.SettingsRoot = _sandbox;
+        VelopackBootstrapper.LogFolder = Path.Combine(_sandbox, "Logs");
+
         // Setup global channel file path
-        _globalFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), VelopackBootstrapper.SharedDeptFolder);
+        _globalFolder = Path.Combine(_sandbox, VelopackBootstrapper.SharedDeptFolder);
         _globalChannelFile = Path.Combine(_globalFolder, ".channel");
         _globalPinFile = Path.Combine(_globalFolder, ".pinned");
 
         // Setup app-specific channel file path
-        _appFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), TestAppName);
+        _appFolder = Path.Combine(_sandbox, TestAppName);
         _appChannelFile = Path.Combine(_appFolder, ".channel");
         _appPinFile = Path.Combine(_appFolder, ".pinned");
-
-        // Clean up any existing test files
-        if (File.Exists(_globalChannelFile))
-        {
-            File.Delete(_globalChannelFile);
-        }
-        if (File.Exists(_appChannelFile))
-        {
-            File.Delete(_appChannelFile);
-        }
-        if (File.Exists(_globalPinFile))
-        {
-            File.Delete(_globalPinFile);
-        }
-        if (File.Exists(_appPinFile))
-        {
-            File.Delete(_appPinFile);
-        }
 
         // Clear environment variable for clean tests
         Environment.SetEnvironmentVariable("VELOPACK_CHANNEL", null);
@@ -53,23 +47,19 @@ public class VelopackBootstrapperTests : IDisposable
         // Restore original environment variable
         Environment.SetEnvironmentVariable("VELOPACK_CHANNEL", _originalEnvVar);
 
-        // Clean up test files
-        if (File.Exists(_globalChannelFile))
+        VelopackBootstrapper.SettingsRoot = _originalSettingsRoot;
+        VelopackBootstrapper.LogFolder = _originalLogFolder;
+
+        if (Directory.Exists(_sandbox))
         {
-            File.Delete(_globalChannelFile);
+            Directory.Delete(_sandbox, true);
         }
-        if (File.Exists(_appChannelFile))
-        {
-            File.Delete(_appChannelFile);
-        }
-        if (File.Exists(_globalPinFile))
-        {
-            File.Delete(_globalPinFile);
-        }
-        if (File.Exists(_appPinFile))
-        {
-            File.Delete(_appPinFile);
-        }
+    }
+
+    [Fact]
+    public void SettingsRoot_DefaultsToLocalApplicationData()
+    {
+        Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _originalSettingsRoot);
     }
 
     [Fact]

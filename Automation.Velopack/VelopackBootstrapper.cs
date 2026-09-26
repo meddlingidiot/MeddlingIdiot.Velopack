@@ -10,6 +10,20 @@ public static class VelopackBootstrapper
 {
     internal static readonly string SharedDeptFolder = "Automation";
 
+    /// <summary>
+    /// The folder holding the global and per-application channel and pin files.
+    /// </summary>
+    /// <remarks>
+    /// Settable so the tests can point it at a throwaway folder. Left at %LOCALAPPDATA% they
+    /// read, overwrite and delete the real opt-in files every installed app on the machine
+    /// relies on.
+    /// </remarks>
+    internal static string SettingsRoot { get; set; } =
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    /// <summary>Where <see cref="Log"/> appends. Settable for the same reason as <see cref="SettingsRoot"/>.</summary>
+    internal static string LogFolder { get; set; } = "C:\\Temp";
+
     internal static string ResolveChannel(string appName)
     {
         // 1) Env var override (CI/testing friendly)
@@ -29,7 +43,7 @@ public static class VelopackBootstrapper
         }
 
         // 3) Marker file (user opt-in): %LOCALAPPDATA%\YourApp\.channel (contents: Stable/Prerelease).
-        var globalChannelFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var globalChannelFile = Path.Combine(SettingsRoot,
             SharedDeptFolder, ".channel");
         if (File.Exists(globalChannelFile))
         {
@@ -39,7 +53,7 @@ public static class VelopackBootstrapper
         }
 
         // 4) Marker file (user opt-in): %LOCALAPPDATA%\YourApp\.channel (contents: Stable/Prerelease)
-        var applicationChannelFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var applicationChannelFile = Path.Combine(SettingsRoot,
             appName, ".channel");
         if (File.Exists(applicationChannelFile))
         {
@@ -170,12 +184,12 @@ public static class VelopackBootstrapper
     {
         try
         {
-            if (!Directory.Exists("C:\\Temp"))
+            if (!Directory.Exists(LogFolder))
             {
-                Directory.CreateDirectory("C:\\Temp");
+                Directory.CreateDirectory(LogFolder);
             }
 
-            File.AppendAllText($"C:\\Temp\\{applicationName}-Log.txt", $"{message}\r\n");
+            File.AppendAllText(Path.Combine(LogFolder, $"{applicationName}-Log.txt"), $"{message}\r\n");
         }
         catch
         {
@@ -189,7 +203,7 @@ public static class VelopackBootstrapper
     {
         appName ??= string.Empty;
         var pathScope = scope == ChannelScope.Global ? SharedDeptFolder : appName;
-        var channelFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var channelFile = Path.Combine(SettingsRoot,
             pathScope, ".channel");
         if (File.Exists(channelFile)) File.Delete(channelFile);
     }
@@ -201,7 +215,7 @@ public static class VelopackBootstrapper
             throw new ArgumentException("Channel must be either 'Stable' or 'Prerelease'.", nameof(channel));
 
         var pathScope = scope == ChannelScope.Global ? SharedDeptFolder : appName;
-        var channelFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var channelFile = Path.Combine(SettingsRoot,
             pathScope, ".channel");
         var containingFolder = Path.GetDirectoryName(channelFile);
         if (containingFolder == null)
@@ -217,7 +231,7 @@ public static class VelopackBootstrapper
     public static string? ReadChannelFile(ChannelScope scope, string appName)
     {
         var pathScope = scope == ChannelScope.Global ? SharedDeptFolder : appName;
-        var channelFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var channelFile = Path.Combine(SettingsRoot,
             pathScope, ".channel");
 
         if (File.Exists(channelFile))
@@ -232,7 +246,7 @@ public static class VelopackBootstrapper
     public static bool IsVersionPinned(string appName)
     {
         // Check application-level pin file first
-        var applicationPinFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var applicationPinFile = Path.Combine(SettingsRoot,
             appName, ".pinned");
         if (File.Exists(applicationPinFile))
         {
@@ -241,7 +255,7 @@ public static class VelopackBootstrapper
         }
 
         // Check global pin file
-        var globalPinFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var globalPinFile = Path.Combine(SettingsRoot,
             SharedDeptFolder, ".pinned");
         if (File.Exists(globalPinFile))
         {
@@ -255,7 +269,7 @@ public static class VelopackBootstrapper
     public static bool CreatePinFile(ChannelScope scope, string appName, bool pinned = true)
     {
         var pathScope = scope == ChannelScope.Global ? SharedDeptFolder : appName;
-        var pinFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var pinFile = Path.Combine(SettingsRoot,
             pathScope, ".pinned");
         var containingFolder = Path.GetDirectoryName(pinFile);
         if (containingFolder == null)
@@ -279,7 +293,7 @@ public static class VelopackBootstrapper
     public static bool? ReadPinFile(ChannelScope scope, string appName)
     {
         var pathScope = scope == ChannelScope.Global ? SharedDeptFolder : appName;
-        var pinFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var pinFile = Path.Combine(SettingsRoot,
             pathScope, ".pinned");
 
         if (File.Exists(pinFile))
