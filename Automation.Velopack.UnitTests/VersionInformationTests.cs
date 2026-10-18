@@ -2,48 +2,48 @@ namespace Automation.Velopack.UnitTests;
 
 public class VersionInformationTests
 {
-    [Fact]
-    public void FullVersion_ReturnsNonEmptyString()
+    [Test]
+    public async Task FullVersion_ReturnsNonEmptyString()
     {
         // Act
         var fullVersion = VersionInformation.FullVersion;
 
         // Assert
-        Assert.NotNull(fullVersion);
-        Assert.NotEmpty(fullVersion);
+        await Assert.That(fullVersion).IsNotNull();
+        await Assert.That(fullVersion).IsNotEmpty();
     }
 
-    [Fact]
-    public void Version_ReturnsVersionWithoutCommitHash()
+    [Test]
+    public async Task Version_ReturnsVersionWithoutCommitHash()
     {
         // Act
         var version = VersionInformation.Version;
 
         // Assert
-        Assert.NotNull(version);
-        Assert.NotEmpty(version);
-        Assert.DoesNotContain("+", version);
+        await Assert.That(version).IsNotNull();
+        await Assert.That(version).IsNotEmpty();
+        await Assert.That(version).DoesNotContain("+");
     }
 
-    [Fact]
-    public void Version_IsShorterThanOrEqualToFullVersion()
-    {
-        // Act
-        var fullVersion = VersionInformation.FullVersion;
-        var version = VersionInformation.Version;
-
-        // Assert
-        Assert.True(version.Length <= fullVersion.Length);
-    }
-
-    [Fact]
-    public void FullVersion_ContainsVersion()
+    [Test]
+    public async Task Version_IsShorterThanOrEqualToFullVersion()
     {
         // Act
         var fullVersion = VersionInformation.FullVersion;
         var version = VersionInformation.Version;
 
         // Assert
-        Assert.StartsWith(version, fullVersion);
+        await Assert.That(version.Length <= fullVersion.Length).IsTrue();
+    }
+
+    [Test]
+    public async Task FullVersion_ContainsVersion()
+    {
+        // Act
+        var fullVersion = VersionInformation.FullVersion;
+        var version = VersionInformation.Version;
+
+        // Assert
+        await Assert.That(fullVersion).StartsWith(version);
     }
 }

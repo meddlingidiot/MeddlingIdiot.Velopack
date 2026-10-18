@@ -2,10 +2,7 @@
 mode: ContinuousDelivery
 assembly-versioning-scheme: MajorMinorPatch
 tag-pre-release-weight: 60000
-# 1.1.0 shipped with MeddlingIdiot.* namespaces; 1.2.0 puts them back to Automation.* to
-# match the house convention. That is a breaking change for anyone who took 1.1.0 - which is
-# Greenlight and CarsClient, both updated in step - so it gets a minor rather than a patch.
-next-version: 1.2.0
+# Removed next-version since v1.0.0 tag exists - GitVersion will use tag as baseline
 tag-prefix: '[vV]?'
 branches:
   main:
@@ -30,6 +27,16 @@ branches:
     regex: ^bugfix(es)?[/-]
     source-branches: ['main']
     is-main-branch: false
+    pre-release-weight: 30000
+  pull-request:
+    mode: ContinuousDeployment
+    label: ''
+    increment: Inherit
+    regex: ^(pull|pull\-requests|pr)[/-]
+    source-branches: ['main', 'feature', 'bugfix']
+    is-main-branch: false
+    track-merge-target: false
+    label-number-pattern: '[/-](?<number>\d+)'
     pre-release-weight: 30000
 
 ignore:

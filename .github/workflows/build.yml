@@ -63,10 +63,13 @@ jobs:
       # ----------------------------------------------------------------
       # Setup: Install .NET SDK
       # ----------------------------------------------------------------
-      - name: Install .NET SDK ${{ env.DOTNET_SDK_VERSION }}
+      # The version comes from global.json so the runner installs exactly the SDK the
+      # repository is pinned to. 10.0.4xx breaks the MTP test run: Fallout.Common loads an
+      # older NuGet.Frameworks than that SDK's targets expect when it evaluates the test project.
+      - name: Install the .NET SDK pinned in global.json
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+          global-json-file: global.json
 
       # No feed authentication step: everything here restores from nuget.org, and the only
       # push this build makes is authenticated by the short-lived key below.

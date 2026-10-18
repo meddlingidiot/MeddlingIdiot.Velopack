@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 1.1.1
+
+### 📝 Other Changes
+
+- Keep the tests out of the live AppData folders ([0710ce0](../../commit/0710ce0))
+- Drop the embedded SAS from the default source URL ([4d06a9b](../../commit/4d06a9b))
+- Put the namespaces back to Automation.Velopack ([1b769b7](../../commit/1b769b7))
+
 ## [1.1.0] - 2026-09-11
 
 ### 📝 Other Changes

@@ -1,5 +1,8 @@
 namespace Automation.Velopack.UnitTests;
 
+// Every test swaps the static SettingsRoot/LogFolder and the VELOPACK_CHANNEL variable, so they
+// cannot run alongside one another the way TUnit runs tests by default.
+[NotInParallel]
 public class VelopackBootstrapperTests : IDisposable
 {
     private readonly string _globalChannelFile;
@@ -56,66 +59,66 @@ public class VelopackBootstrapperTests : IDisposable
         }
     }
 
-    [Fact]
-    public void SettingsRoot_DefaultsToLocalApplicationData()
+    [Test]
+    public async Task SettingsRoot_DefaultsToLocalApplicationData()
     {
-        Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _originalSettingsRoot);
+        await Assert.That(_originalSettingsRoot).IsEqualTo(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesGlobalFileWithDefaultChannel()
+    [Test]
+    public async Task CreateChannelFile_CreatesGlobalFileWithDefaultChannel()
     {
         // Act
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
         var content = File.ReadAllText(_globalChannelFile);
-        Assert.Equal("Prerelease", content);
+        await Assert.That(content).IsEqualTo("Prerelease");
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesGlobalFileWithCustomChannel()
+    [Test]
+    public async Task CreateChannelFile_CreatesGlobalFileWithCustomChannel()
     {
         // Act
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Stable");
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
         var content = File.ReadAllText(_globalChannelFile);
-        Assert.Equal("Stable", content);
+        await Assert.That(content).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesApplicationFileWithDefaultChannel()
+    [Test]
+    public async Task CreateChannelFile_CreatesApplicationFileWithDefaultChannel()
     {
         // Act
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
         var content = File.ReadAllText(_appChannelFile);
-        Assert.Equal("Prerelease", content);
+        await Assert.That(content).IsEqualTo("Prerelease");
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesApplicationFileWithCustomChannel()
+    [Test]
+    public async Task CreateChannelFile_CreatesApplicationFileWithCustomChannel()
     {
         // Act
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName, "Stable");
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
         var content = File.ReadAllText(_appChannelFile);
-        Assert.Equal("Stable", content);
+        await Assert.That(content).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void CreateChannelFile_OverwritesExistingGlobalFile()
+    [Test]
+    public async Task CreateChannelFile_OverwritesExistingGlobalFile()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -125,14 +128,14 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Prerelease");
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
         var content = File.ReadAllText(_globalChannelFile);
-        Assert.Equal("Prerelease", content);
+        await Assert.That(content).IsEqualTo("Prerelease");
     }
 
-    [Fact]
-    public void CreateChannelFile_OverwritesExistingApplicationFile()
+    [Test]
+    public async Task CreateChannelFile_OverwritesExistingApplicationFile()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -142,14 +145,14 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName, "Stable");
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
         var content = File.ReadAllText(_appChannelFile);
-        Assert.Equal("Stable", content);
+        await Assert.That(content).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesGlobalDirectoryIfNotExists()
+    [Test]
+    public async Task CreateChannelFile_CreatesGlobalDirectoryIfNotExists()
     {
         // Arrange
         if (Directory.Exists(_globalFolder))
@@ -161,13 +164,13 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(Directory.Exists(_globalFolder));
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(Directory.Exists(_globalFolder)).IsTrue();
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
     }
 
-    [Fact]
-    public void CreateChannelFile_CreatesApplicationDirectoryIfNotExists()
+    [Test]
+    public async Task CreateChannelFile_CreatesApplicationDirectoryIfNotExists()
     {
         // Arrange
         if (Directory.Exists(_appFolder))
@@ -179,23 +182,23 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(Directory.Exists(_appFolder));
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(Directory.Exists(_appFolder)).IsTrue();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
     }
 
-    [Fact]
-    public void ResolveChannel_ReturnsStable_WhenNoOverridesExist()
+    [Test]
+    public async Task ResolveChannel_ReturnsStable_WhenNoOverridesExist()
     {
         // Act
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Stable", channel);
+        await Assert.That(channel).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void ResolveChannel_ReturnsEnvironmentVariable_WhenSet()
+    [Test]
+    public async Task ResolveChannel_ReturnsEnvironmentVariable_WhenSet()
     {
         // Arrange
         Environment.SetEnvironmentVariable("VELOPACK_CHANNEL", "Development");
@@ -204,11 +207,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Development", channel);
+        await Assert.That(channel).IsEqualTo("Development");
     }
 
-    [Fact]
-    public void ResolveChannel_ReturnsChannelFromGlobalFile_WhenFileExists()
+    [Test]
+    public async Task ResolveChannel_ReturnsChannelFromGlobalFile_WhenFileExists()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -218,11 +221,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Beta", channel);
+        await Assert.That(channel).IsEqualTo("Beta");
     }
 
-    [Fact]
-    public void ResolveChannel_ReturnsChannelFromAppFile_WhenFileExists()
+    [Test]
+    public async Task ResolveChannel_ReturnsChannelFromAppFile_WhenFileExists()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -232,11 +235,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Alpha", channel);
+        await Assert.That(channel).IsEqualTo("Alpha");
     }
 
-    [Fact]
-    public void ResolveChannel_PrioritizesGlobalFileOverAppFile()
+    [Test]
+    public async Task ResolveChannel_PrioritizesGlobalFileOverAppFile()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -248,11 +251,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("GlobalChannel", channel);
+        await Assert.That(channel).IsEqualTo("GlobalChannel");
     }
 
-    [Fact]
-    public void ResolveChannel_TrimsWhitespaceFromGlobalFile()
+    [Test]
+    public async Task ResolveChannel_TrimsWhitespaceFromGlobalFile()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -262,11 +265,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Beta", channel);
+        await Assert.That(channel).IsEqualTo("Beta");
     }
 
-    [Fact]
-    public void ResolveChannel_TrimsWhitespaceFromAppFile()
+    [Test]
+    public async Task ResolveChannel_TrimsWhitespaceFromAppFile()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -276,11 +279,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Gamma", channel);
+        await Assert.That(channel).IsEqualTo("Gamma");
     }
 
-    [Fact]
-    public void ResolveChannel_ReturnsStable_WhenGlobalFileExistsButIsEmpty()
+    [Test]
+    public async Task ResolveChannel_ReturnsStable_WhenGlobalFileExistsButIsEmpty()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -290,11 +293,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Stable", channel);
+        await Assert.That(channel).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void ResolveChannel_FallsBackToAppFile_WhenGlobalFileIsEmpty()
+    [Test]
+    public async Task ResolveChannel_FallsBackToAppFile_WhenGlobalFileIsEmpty()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -306,11 +309,11 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("AppFallback", channel);
+        await Assert.That(channel).IsEqualTo("AppFallback");
     }
 
-    [Fact]
-    public void ResolveChannel_PrioritizesEnvironmentVariableOverAllFiles()
+    [Test]
+    public async Task ResolveChannel_PrioritizesEnvironmentVariableOverAllFiles()
     {
         // Arrange
         Environment.SetEnvironmentVariable("VELOPACK_CHANNEL", "EnvChannel");
@@ -323,29 +326,29 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("EnvChannel", channel);
+        await Assert.That(channel).IsEqualTo("EnvChannel");
     }
 
-    [Fact]
-    public void CreateChannelFile_ThrowsIfInvalidChannel()
+    [Test]
+    public async Task CreateChannelFile_ThrowsIfInvalidChannel()
     {
         // Act & Assert
-        Assert.Throws<ArgumentException>(() =>
-            VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Invalid"));
+        await Assert.That(() =>
+            VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Invalid")).Throws<ArgumentException>();
     }
 
-    [Fact]
-    public void ReadChannelFile_ReturnsNullIfFileDoesNotExist()
+    [Test]
+    public async Task ReadChannelFile_ReturnsNullIfFileDoesNotExist()
     {
         // Act
         var result = VelopackBootstrapper.ReadChannelFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.Null(result);
+        await Assert.That(result).IsNull();
     }
 
-    [Fact]
-    public void ReadChannelFile_ReturnsValueFromGlobalFile()
+    [Test]
+    public async Task ReadChannelFile_ReturnsValueFromGlobalFile()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Stable");
@@ -354,11 +357,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadChannelFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.Equal("Stable", result);
+        await Assert.That(result).IsEqualTo("Stable");
     }
 
-    [Fact]
-    public void ReadChannelFile_ReturnsValueFromApplicationFile()
+    [Test]
+    public async Task ReadChannelFile_ReturnsValueFromApplicationFile()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName, "Prerelease");
@@ -367,11 +370,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadChannelFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.Equal("Prerelease", result);
+        await Assert.That(result).IsEqualTo("Prerelease");
     }
 
-    [Fact]
-    public void ReadChannelFile_TrimsWhitespace()
+    [Test]
+    public async Task ReadChannelFile_TrimsWhitespace()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -381,11 +384,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadChannelFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.Equal("Prerelease", result);
+        await Assert.That(result).IsEqualTo("Prerelease");
     }
 
-    [Fact]
-    public void Resolve_HandlesNonExistentFiles()
+    [Test]
+    public async Task Resolve_HandlesNonExistentFiles()
     {
         // Arrange - ensure files don't exist
         if (File.Exists(_globalChannelFile))
@@ -401,10 +404,10 @@ public class VelopackBootstrapperTests : IDisposable
         var channel = VelopackBootstrapper.ResolveChannel(TestAppName);
 
         // Assert
-        Assert.Equal("Stable", channel);
+        await Assert.That(channel).IsEqualTo("Stable");
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_WhenSkipUpdateFlagProvided()
     {
         // Arrange
@@ -414,10 +417,9 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName, args);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_WhenSkipUpdateFlagProvidedWithOtherArgs()
     {
         // Arrange
@@ -427,10 +429,9 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName, args);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_CaseInsensitive()
     {
         // Arrange
@@ -440,10 +441,9 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName, args);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_MixedCase()
     {
         // Arrange
@@ -453,54 +453,53 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName, args);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
     #region Pin File Tests
 
-    [Fact]
-    public void CreatePinFile_CreatesGlobalPinFile()
+    [Test]
+    public async Task CreatePinFile_CreatesGlobalPinFile()
     {
         // Act
         var result = VelopackBootstrapper.CreatePinFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_globalPinFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_globalPinFile)).IsTrue();
         var content = File.ReadAllText(_globalPinFile);
-        Assert.Equal("true", content);
+        await Assert.That(content).IsEqualTo("true");
     }
 
-    [Fact]
-    public void CreatePinFile_CreatesApplicationPinFile()
+    [Test]
+    public async Task CreatePinFile_CreatesApplicationPinFile()
     {
         // Act
         var result = VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(File.Exists(_appPinFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_appPinFile)).IsTrue();
         var content = File.ReadAllText(_appPinFile);
-        Assert.Equal("true", content);
+        await Assert.That(content).IsEqualTo("true");
     }
 
-    [Fact]
-    public void CreatePinFile_DeletesFileWhenPinnedIsFalse()
+    [Test]
+    public async Task CreatePinFile_DeletesFileWhenPinnedIsFalse()
     {
         // Arrange
         VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName, true);
-        Assert.True(File.Exists(_appPinFile));
+        await Assert.That(File.Exists(_appPinFile)).IsTrue();
 
         // Act
         var result = VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName, false);
 
         // Assert
-        Assert.True(result);
-        Assert.False(File.Exists(_appPinFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(File.Exists(_appPinFile)).IsFalse();
     }
 
-    [Fact]
-    public void CreatePinFile_CreatesDirectoryIfNotExists()
+    [Test]
+    public async Task CreatePinFile_CreatesDirectoryIfNotExists()
     {
         // Arrange
         if (Directory.Exists(_appFolder))
@@ -512,23 +511,23 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
-        Assert.True(Directory.Exists(_appFolder));
-        Assert.True(File.Exists(_appPinFile));
+        await Assert.That(result).IsTrue();
+        await Assert.That(Directory.Exists(_appFolder)).IsTrue();
+        await Assert.That(File.Exists(_appPinFile)).IsTrue();
     }
 
-    [Fact]
-    public void ReadPinFile_ReturnsNullWhenFileDoesNotExist()
+    [Test]
+    public async Task ReadPinFile_ReturnsNullWhenFileDoesNotExist()
     {
         // Act
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.Null(result);
+        await Assert.That(result).IsNull();
     }
 
-    [Fact]
-    public void ReadPinFile_ReturnsTrueWhenFileContainsTrue()
+    [Test]
+    public async Task ReadPinFile_ReturnsTrueWhenFileContainsTrue()
     {
         // Arrange
         VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName, true);
@@ -537,11 +536,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void ReadPinFile_ReturnsTrueWhenFileContains1()
+    [Test]
+    public async Task ReadPinFile_ReturnsTrueWhenFileContains1()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -551,11 +550,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void ReadPinFile_IsCaseInsensitive()
+    [Test]
+    public async Task ReadPinFile_IsCaseInsensitive()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -565,11 +564,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void ReadPinFile_TrimsWhitespace()
+    [Test]
+    public async Task ReadPinFile_TrimsWhitespace()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -579,11 +578,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void ReadPinFile_ReadsFromGlobalScope()
+    [Test]
+    public async Task ReadPinFile_ReadsFromGlobalScope()
     {
         // Arrange
         VelopackBootstrapper.CreatePinFile(ChannelScope.Global, TestAppName, true);
@@ -592,21 +591,21 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.ReadPinFile(ChannelScope.Global, TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_ReturnsFalseWhenNoPinFilesExist()
+    [Test]
+    public async Task IsVersionPinned_ReturnsFalseWhenNoPinFilesExist()
     {
         // Act
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.False(result);
+        await Assert.That(result).IsFalse();
     }
 
-    [Fact]
-    public void IsVersionPinned_ReturnsTrueWhenApplicationPinFileExists()
+    [Test]
+    public async Task IsVersionPinned_ReturnsTrueWhenApplicationPinFileExists()
     {
         // Arrange
         VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName, true);
@@ -615,11 +614,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_ReturnsTrueWhenGlobalPinFileExists()
+    [Test]
+    public async Task IsVersionPinned_ReturnsTrueWhenGlobalPinFileExists()
     {
         // Arrange
         VelopackBootstrapper.CreatePinFile(ChannelScope.Global, TestAppName, true);
@@ -628,11 +627,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_PrioritizesApplicationPinFileOverGlobal()
+    [Test]
+    public async Task IsVersionPinned_PrioritizesApplicationPinFileOverGlobal()
     {
         // Arrange
         Directory.CreateDirectory(_globalFolder);
@@ -644,11 +643,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_AcceptsNumericOne()
+    [Test]
+    public async Task IsVersionPinned_AcceptsNumericOne()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -658,11 +657,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_IsCaseInsensitive()
+    [Test]
+    public async Task IsVersionPinned_IsCaseInsensitive()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -672,11 +671,11 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.True(result);
+        await Assert.That(result).IsTrue();
     }
 
-    [Fact]
-    public void IsVersionPinned_ReturnsFalseForInvalidContent()
+    [Test]
+    public async Task IsVersionPinned_ReturnsFalseForInvalidContent()
     {
         // Arrange
         Directory.CreateDirectory(_appFolder);
@@ -686,10 +685,10 @@ public class VelopackBootstrapperTests : IDisposable
         var result = VelopackBootstrapper.IsVersionPinned(TestAppName);
 
         // Assert
-        Assert.False(result);
+        await Assert.That(result).IsFalse();
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_WhenVersionIsPinned()
     {
         // Arrange
@@ -699,10 +698,9 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
-    [Fact]
+    [Test]
     public void Startup_SkipsUpdateCheck_WhenGlobalVersionIsPinned()
     {
         // Arrange
@@ -712,57 +710,56 @@ public class VelopackBootstrapperTests : IDisposable
         VelopackBootstrapper.Startup(TestAppName);
 
         // Assert - if we get here without exception, the test passed
-        Assert.True(true);
     }
 
     #endregion
 
     #region DeleteChannelFile Tests
 
-    [Fact]
-    public void DeleteChannelFile_DeletesGlobalChannelFile_WithoutAppName()
+    [Test]
+    public async Task DeleteChannelFile_DeletesGlobalChannelFile_WithoutAppName()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Prerelease");
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
 
         // Act
         VelopackBootstrapper.DeleteChannelFile(ChannelScope.Global);
 
         // Assert
-        Assert.False(File.Exists(_globalChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsFalse();
     }
 
-    [Fact]
-    public void DeleteChannelFile_DeletesGlobalChannelFile_WithNullAppName()
+    [Test]
+    public async Task DeleteChannelFile_DeletesGlobalChannelFile_WithNullAppName()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Prerelease");
-        Assert.True(File.Exists(_globalChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
 
         // Act
         VelopackBootstrapper.DeleteChannelFile(ChannelScope.Global, null);
 
         // Assert
-        Assert.False(File.Exists(_globalChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsFalse();
     }
 
-    [Fact]
-    public void DeleteChannelFile_DeletesApplicationChannelFile_WithAppName()
+    [Test]
+    public async Task DeleteChannelFile_DeletesApplicationChannelFile_WithAppName()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName, "Stable");
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
 
         // Act
         VelopackBootstrapper.DeleteChannelFile(ChannelScope.Application, TestAppName);
 
         // Assert
-        Assert.False(File.Exists(_appChannelFile));
+        await Assert.That(File.Exists(_appChannelFile)).IsFalse();
     }
 
-    [Fact]
-    public void DeleteChannelFile_DoesNotThrow_WhenFileDoesNotExist()
+    [Test]
+    public async Task DeleteChannelFile_DoesNotThrow_WhenFileDoesNotExist()
     {
         // Arrange - ensure file doesn't exist
         if (File.Exists(_globalChannelFile))
@@ -772,24 +769,24 @@ public class VelopackBootstrapperTests : IDisposable
 
         // Act & Assert - should not throw
         VelopackBootstrapper.DeleteChannelFile(ChannelScope.Global);
-        Assert.False(File.Exists(_globalChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsFalse();
     }
 
-    [Fact]
-    public void DeleteChannelFile_OnlyDeletesTargetedScope()
+    [Test]
+    public async Task DeleteChannelFile_OnlyDeletesTargetedScope()
     {
         // Arrange
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Global, TestAppName, "Prerelease");
         VelopackBootstrapper.CreateChannelFile(ChannelScope.Application, TestAppName, "Stable");
-        Assert.True(File.Exists(_globalChannelFile));
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsTrue();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
 
         // Act - delete only global
         VelopackBootstrapper.DeleteChannelFile(ChannelScope.Global);
 
         // Assert
-        Assert.False(File.Exists(_globalChannelFile));
-        Assert.True(File.Exists(_appChannelFile));
+        await Assert.That(File.Exists(_globalChannelFile)).IsFalse();
+        await Assert.That(File.Exists(_appChannelFile)).IsTrue();
     }
 
     #endregion

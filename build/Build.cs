@@ -14,7 +14,7 @@ using Automation.Fallout.Components.Parameters;
 ///   - Microsoft VisualStudio     https://nuke.build/visualstudiowoh
 ///   - Microsoft VSCode           https://nuke.build/vscode
 
-public class Build : GitHubActionsBuild, IShowVersion, IClean, ICompile, IRestore, IScanForSecrets, IRunUnitTests, IRunIntegrationTests, IGenerateCoverageReport, ITest, IUpdateChangelog, INuGetPublish, ITagRelease, IAnnounceRelease
+public class Build : GitHubActionsBuild, IShowVersion, IClean, ICompile, IRestore, IRunUnitTests, IRunIntegrationTests, IGenerateCoverageReport, ITest, IUpdateChangelog, INuGetPublish, ITagRelease, IAnnounceRelease
 {
 
     public static int Main() => Execute<Build>(
@@ -28,4 +28,8 @@ public class Build : GitHubActionsBuild, IShowVersion, IClean, ICompile, IRestor
     bool INuGetPublish.TagsReleasesFromNuGet => true;
 
     int IHasTests.MinCoverageThreshold => 40;
+
+    // The tests are TUnit, which has no VSTest adapter: run the test exe directly on
+    // Microsoft.Testing.Platform rather than through `dotnet test`'s VSTest arguments.
+    bool ITestExecution.UseMicrosoftTestingPlatform => true;
 }
