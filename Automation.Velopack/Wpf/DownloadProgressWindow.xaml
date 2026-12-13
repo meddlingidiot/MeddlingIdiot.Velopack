@@ -1,0 +1,16 @@
+<Window x:Class="Automation.Velopack.Wpf.DownloadProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Updating"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        WindowStyle="ToolWindow"
+        ShowInTaskbar="True"
+        Topmost="True">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="Heading" Text="Downloading an update" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Detail" Text="Starting…" Margin="0,6,0,12" Foreground="#555"/>
+        <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100" IsIndeterminate="True"/>
+    </StackPanel>
+</Window>

@@ -1,3 +1,5 @@
+// Explicit: the -windows builds use WPF, whose SDK drops System.IO from the implicit usings.
+using System.IO;
 using System.Runtime.CompilerServices;
 using Velopack;
 using Velopack.Sources;
@@ -106,32 +108,95 @@ public static class VelopackBootstrapper
         return string.IsNullOrWhiteSpace(explicitUrl) ? DefaultSourceUrl : explicitUrl!;
     }
 
+    /// <summary>
+    /// Sent to the progress callback once an update has been found, before any of it is
+    /// downloaded. Show a download window on this value: it is never sent when the application
+    /// is already up to date.
+    /// </summary>
+    public const int DownloadStarting = -1;
+
+    /// <summary>
+    /// Sent to the progress callback when the download is complete, just before the update is
+    /// applied. Applying ends the process (it restarts the application), so treat this as
+    /// "installing", not as "done".
+    /// </summary>
+    public const int DownloadFinished = 101;
+
+    /// <summary>
+    /// Checks for an update and, when there is one, downloads and applies it, which restarts the
+    /// application. Blocks the calling thread until the check (and download) is done, so a window
+    /// cannot draw while it runs on the UI thread: to show download progress, use
+    /// <see cref="StartupAsync"/>.
+    /// </summary>
+    /// <param name="progress">
+    /// Called with <see cref="DownloadStarting"/>, then 0-100 as the update downloads, then
+    /// <see cref="DownloadFinished"/>. Only called when there is an update. Called on a
+    /// background thread.
+    /// </param>
     /// <param name="sourceUrl">
     /// Overrides the feed for an application that does not publish to the MeddlingIdiot
     /// container. Rarely needed: the default now matches where the builds actually upload.
     /// </param>
     public static void Startup(
-        string applicationName, 
+        string applicationName,
         string[]? args = null,
         Action<int>? progress = null,
         string? sourceUrl = null)
     {
-        string logStep = "Application.Startup() begin";
         // This does not work from here. must be called directly from startup.
         //VelopackApp.Build().Run();
+        StartupAsync(applicationName, args, progress, sourceUrl).ConfigureAwait(false).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Does what <see cref="Startup"/> does without blocking the calling thread, so a UI
+    /// application can await it from its startup handler and keep a download progress window
+    /// drawing. Returns false when the update check or download failed; the application should
+    /// start as installed either way.
+    /// </summary>
+    /// <param name="progress">
+    /// Called with <see cref="DownloadStarting"/>, then 0-100 as the update downloads, then
+    /// <see cref="DownloadFinished"/>. Only called when there is an update. Called on a
+    /// background thread, so a window must marshal to its dispatcher; on Windows the
+    /// <c>Automation.Velopack.Wpf.DownloadProgressReporter</c> does that for you.
+    /// </param>
+    /// <param name="sourceUrl">See <see cref="Startup"/>.</param>
+    public static async Task<bool> StartupAsync(
+        string applicationName,
+        string[]? args = null,
+        Action<int>? progress = null,
+        string? sourceUrl = null)
+    {
+        var arguments = args ?? Environment.GetCommandLineArgs().Skip(1).ToArray();
+
+        // Task.Run so none of the check runs on the caller's thread: a UI thread awaiting this keeps drawing.
+        return await Task.Run(() => CheckAndApplyUpdatesAsync(applicationName, arguments, progress, sourceUrl))
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Checks for, downloads and applies an update. Applying ends the process, as it restarts
+    /// the application. Returns false when the update failed.
+    /// </summary>
+    private static async Task<bool> CheckAndApplyUpdatesAsync(
+        string applicationName,
+        string[] args,
+        Action<int>? progress,
+        string? sourceUrl)
+    {
+        string logStep = "Application.Startup() begin";
         try
         {
             // Check for --skip-update flag
-            args ??= Environment.GetCommandLineArgs().Skip(1).ToArray();
             if (args.Any(a => a.Equals("--skip-update", StringComparison.OrdinalIgnoreCase)))
             {
-                return;
+                return true;
             }
 
             // Check if version is pinned
             if (IsVersionPinned(applicationName))
             {
-                return;
+                return true;
             }
 
             var channel = ResolveChannel(applicationName); // "Stable" or "Prerelease"
@@ -148,24 +213,24 @@ public static class VelopackBootstrapper
 
             // check for new version
             logStep = "Check for new version";
-            var newVersion = mgr.CheckForUpdatesAsync().ConfigureAwait(false).GetAwaiter().GetResult();
+            var newVersion = await mgr.CheckForUpdatesAsync().ConfigureAwait(false);
             logStep = $"newVersion = {newVersion}";
-            
+
             Log(applicationName,logStep);
-            
+
             if (newVersion != null)
             {
                 // download new version
                 logStep = "Download Updates...";
                 Log(applicationName,logStep);
 
-                // Invoked to expose start of download (with -1) and end of download (with 101)
-                progress?.Invoke(-1);
-                mgr.DownloadUpdatesAsync(
+                // DownloadStarting (-1) before the download and DownloadFinished (101) after it bracket Velopack's 0-100.
+                Report(applicationName, progress, DownloadStarting);
+                await mgr.DownloadUpdatesAsync(
                     newVersion,
-                    progress)
-                    .ConfigureAwait(false).GetAwaiter().GetResult();
-                progress?.Invoke(101);
+                    p => Report(applicationName, progress, p))
+                    .ConfigureAwait(false);
+                Report(applicationName, progress, DownloadFinished);
 
                 // install new version and restart app
                 logStep = "Apply Updates and Restart...";
@@ -173,10 +238,31 @@ public static class VelopackBootstrapper
                 var restartArgs = args.Where(a => !a.Equals("--skip-update", StringComparison.OrdinalIgnoreCase)).ToArray();
                 mgr.ApplyUpdatesAndRestart(newVersion, restartArgs);
             }
+
+            return true;
         }
         catch (Exception ex)
         {
             Log(applicationName,$"Step: {logStep} Exception: {ex.Message} {Environment.NewLine} StackTrace: {ex.StackTrace}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Passes a value to the caller's progress callback. A callback that throws (a closed
+    /// window, say) must not stop the update, so its exception is logged and dropped.
+    /// </summary>
+    internal static void Report(string applicationName, Action<int>? progress, int value)
+    {
+        if (progress == null)
+            return;
+        try
+        {
+            progress(value);
+        }
+        catch (Exception ex)
+        {
+            Log(applicationName, $"Progress callback threw at {value}: {ex.Message}");
         }
     }
 
