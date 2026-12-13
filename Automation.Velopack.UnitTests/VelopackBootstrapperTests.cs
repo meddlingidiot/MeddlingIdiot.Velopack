@@ -455,6 +455,99 @@ public class VelopackBootstrapperTests : IDisposable
         // Assert - if we get here without exception, the test passed
     }
 
+    #region StartupAsync and Progress Tests
+
+    [Test]
+    public async Task StartupAsync_ReturnsTrueWithoutProgress_WhenSkipUpdateFlagProvided()
+    {
+        // Arrange
+        var reported = new List<int>();
+
+        // Act
+        var result = await VelopackBootstrapper.StartupAsync(TestAppName, ["--skip-update"], reported.Add);
+
+        // Assert - a skipped check never opens a download window
+        await Assert.That(result).IsTrue();
+        await Assert.That(reported).IsEmpty();
+    }
+
+    [Test]
+    public async Task StartupAsync_ReturnsTrueWithoutProgress_WhenVersionIsPinned()
+    {
+        // Arrange
+        VelopackBootstrapper.CreatePinFile(ChannelScope.Application, TestAppName, true);
+        var reported = new List<int>();
+
+        // Act
+        var result = await VelopackBootstrapper.StartupAsync(TestAppName, [], reported.Add);
+
+        // Assert
+        await Assert.That(result).IsTrue();
+        await Assert.That(reported).IsEmpty();
+    }
+
+    [Test]
+    public async Task StartupAsync_ReturnsFalse_WhenTheUpdateCheckFails()
+    {
+        // Arrange - the test host is not a Velopack install, so the check throws. The feed is
+        // pointed at a closed local port so nothing here can reach a real container.
+        var originalSource = Environment.GetEnvironmentVariable("VELOPACK_SOURCE_URL");
+        Environment.SetEnvironmentVariable("VELOPACK_SOURCE_URL", "http://127.0.0.1:9/");
+        var reported = new List<int>();
+
+        try
+        {
+            // Act
+            var result = await VelopackBootstrapper.StartupAsync(TestAppName, [], reported.Add);
+
+            // Assert - the failure is reported, not thrown, and no window was asked for
+            await Assert.That(result).IsFalse();
+            await Assert.That(reported).IsEmpty();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("VELOPACK_SOURCE_URL", originalSource);
+        }
+    }
+
+    [Test]
+    public async Task Report_PassesValueToCallback()
+    {
+        // Arrange
+        var reported = new List<int>();
+
+        // Act
+        VelopackBootstrapper.Report(TestAppName, reported.Add, VelopackBootstrapper.DownloadStarting);
+        VelopackBootstrapper.Report(TestAppName, reported.Add, 42);
+        VelopackBootstrapper.Report(TestAppName, reported.Add, VelopackBootstrapper.DownloadFinished);
+
+        // Assert
+        await Assert.That(reported).IsEquivalentTo(new[] { -1, 42, 101 });
+    }
+
+    [Test]
+    public void Report_DoesNothing_WhenCallbackIsNull()
+    {
+        // Act & Assert - should not throw
+        VelopackBootstrapper.Report(TestAppName, null, 42);
+    }
+
+    [Test]
+    public async Task Report_LogsAndSwallowsCallbackException()
+    {
+        // Arrange - a callback that throws, as one writing to a closed window might
+        Action<int> throwing = _ => throw new InvalidOperationException("window closed");
+
+        // Act - must not throw, or the update would stop half way
+        VelopackBootstrapper.Report(TestAppName, throwing, 42);
+
+        // Assert
+        var log = File.ReadAllText(Path.Combine(VelopackBootstrapper.LogFolder, $"{TestAppName}-Log.txt"));
+        await Assert.That(log).Contains("Progress callback threw at 42: window closed");
+    }
+
+    #endregion
+
     #region Pin File Tests
 
     [Test]

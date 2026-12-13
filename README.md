@@ -35,6 +35,44 @@ Velopack.Build().Run();
 VelopackBootstrapper.Startup("YourAppName");
 ```
 
+### Showing Download Progress (WPF)
+
+`Startup` blocks the thread it runs on, so a window opened from the UI thread cannot draw
+while an update downloads. WPF apps await `StartupAsync` instead and hand its progress
+callback to a `DownloadProgressReporter`, which opens a `DownloadProgressWindow` only when an
+update is actually being downloaded:
+
+```csharp
+using Automation.Velopack;
+using Automation.Velopack.Wpf;
+
+private async void Application_Startup(object sender, StartupEventArgs e)
+{
+    VelopackApp.Build().Run();
+
+    // No window is open during the check, and the progress window closes before
+    // MainWindow opens: keep WPF from shutting down in between.
+    ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+    var progress = new DownloadProgressReporter("Your App");
+    await VelopackBootstrapper.StartupAsync("YourAppName", e.Args, progress.Report);
+    await progress.FinishAsync();
+
+    MainWindow = new MainWindow();
+    MainWindow.Show();
+    ShutdownMode = ShutdownMode.OnMainWindowClose;
+}
+```
+
+The progress callback receives `VelopackBootstrapper.DownloadStarting` (-1) once an update is
+found, 0-100 as it downloads, then `VelopackBootstrapper.DownloadFinished` (101) just before it
+is applied and the app restarts. `StartupAsync` returns false when the check or download
+failed; start the app as installed either way.
+
+The `Automation.Velopack.Wpf` types are only in the `-windows` builds of the package, so the
+app must target `net10.0-windows` (or later) with `<UseWPF>true</UseWPF>`. Apps on plain
+`net10.0` get everything else.
+
 ## Channel Configuration
 
 The library resolves update channels in the following priority order:
@@ -100,7 +138,7 @@ The test project includes comprehensive tests for:
 
 ## Requirements
 
-- .NET 8.0 or higher
+- .NET 10.0 or higher (`net10.0-windows` or higher for the WPF download window)
 - Velopack NuGet package
 
 ## Project Structure
