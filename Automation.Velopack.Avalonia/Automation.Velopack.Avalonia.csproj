@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Avalonia runs anywhere, so plain targets: an Avalonia app on net11.0-windows takes
+             the net11.0 build and gains nothing from Windows Desktop. -->
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <IsPackable>true</IsPackable>
+        <Title>Velopack Bootstrapper download window for Avalonia</Title>
+        <PackageId>MeddlingIdiot.Velopack.Avalonia</PackageId>
+        <Description>An Avalonia window showing a Velopack update downloading and installing, driven by MeddlingIdiot.Velopack's StartupAsync progress callback. Opens only when an update is actually being downloaded.</Description>
+        <PackageTags>velopack;update;desktop;avalonia;progress</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The oldest Avalonia the apps use (Greenlight, 12.1.6), so taking this never moves
+             an app's Avalonia forward; newer 12.x apps resolve their own version. -->
+        <PackageReference Include="Avalonia" Version="12.1.6" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Packed as a dependency on MeddlingIdiot.Velopack at the same version. -->
+        <ProjectReference Include="..\Automation.Velopack\Automation.Velopack.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net10.0-windows;net11.0-windows</TargetFrameworks>
+        <UseWPF>true</UseWPF>
+        <IsPackable>true</IsPackable>
+        <Title>Velopack Bootstrapper download window for WPF</Title>
+        <PackageId>MeddlingIdiot.Velopack.Wpf</PackageId>
+        <Description>A WPF window showing a Velopack update downloading and installing, driven by MeddlingIdiot.Velopack's StartupAsync progress callback. Opens only when an update is actually being downloaded.</Description>
+        <PackageTags>velopack;update;desktop;wpf;progress</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Packed as a dependency on MeddlingIdiot.Velopack at the same version. -->
+        <ProjectReference Include="..\Automation.Velopack\Automation.Velopack.csproj" />
+    </ItemGroup>
+
+</Project>

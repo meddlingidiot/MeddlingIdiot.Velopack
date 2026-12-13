@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Automation.Velopack.Avalonia.DownloadProgressWindow"
+        Title="Updating"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        ShowInTaskbar="True"
+        Topmost="True">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="Heading" Text="Downloading an update" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Detail" Text="Starting…" Margin="0,6,0,12" Opacity="0.7"/>
+        <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100" IsIndeterminate="True"/>
+    </StackPanel>
+</Window>
