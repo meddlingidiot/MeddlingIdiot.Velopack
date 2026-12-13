@@ -1,5 +1,3 @@
-// Explicit: the -windows builds use WPF, whose SDK drops System.IO from the implicit usings.
-using System.IO;
 using System.Runtime.CompilerServices;
 using Velopack;
 using Velopack.Sources;
@@ -157,8 +155,9 @@ public static class VelopackBootstrapper
     /// <param name="progress">
     /// Called with <see cref="DownloadStarting"/>, then 0-100 as the update downloads, then
     /// <see cref="DownloadFinished"/>. Only called when there is an update. Called on a
-    /// background thread, so a window must marshal to its dispatcher; on Windows the
-    /// <c>Automation.Velopack.Wpf.DownloadProgressReporter</c> does that for you.
+    /// background thread, so a window must marshal to its UI thread. The
+    /// <c>DownloadProgressReporter</c> in MeddlingIdiot.Velopack.Wpf and
+    /// MeddlingIdiot.Velopack.Avalonia does that for you.
     /// </param>
     /// <param name="sourceUrl">See <see cref="Startup"/>.</param>
     public static async Task<bool> StartupAsync(
