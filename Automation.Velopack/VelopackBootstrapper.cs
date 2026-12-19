@@ -198,17 +198,8 @@ public static class VelopackBootstrapper
                 return true;
             }
 
-            var channel = ResolveChannel(applicationName); // "Stable" or "Prerelease"
-
             logStep = "Create Instance UpdateManager()";
-            var resolvedUrl = ResolveSourceUrl(sourceUrl);
-            var source = new SimpleWebSource(resolvedUrl);
-            var checkOptions = new UpdateOptions
-            {
-                ExplicitChannel = $"{applicationName}-{channel}-win"
-            };
-            Log(applicationName,$"Source URL: {resolvedUrl} Channel: {checkOptions.ExplicitChannel}");
-            var mgr = new UpdateManager(source, checkOptions);
+            var (mgr, _, _) = CreateUpdateManager(applicationName, sourceUrl);
 
             // check for new version
             logStep = "Check for new version";
@@ -244,6 +235,184 @@ public static class VelopackBootstrapper
         {
             Log(applicationName,$"Step: {logStep} Exception: {ex.Message} {Environment.NewLine} StackTrace: {ex.StackTrace}");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The update manager both the startup update and the background check use, so the two can
+    /// never disagree about where to look or which channel to follow.
+    /// </summary>
+    private static (UpdateManager Manager, IUpdateSource Source, string Channel) CreateUpdateManager(
+        string applicationName,
+        string? sourceUrl)
+    {
+        var channel = ResolveChannel(applicationName); // "Stable" or "Prerelease"
+        var resolvedUrl = ResolveSourceUrl(sourceUrl);
+        var source = new SimpleWebSource(resolvedUrl);
+        var options = new UpdateOptions
+        {
+            ExplicitChannel = $"{applicationName}-{channel}-win"
+        };
+        Log(applicationName, $"Source URL: {resolvedUrl} Channel: {options.ExplicitChannel}");
+        return (new UpdateManager(source, options), source, options.ExplicitChannel);
+    }
+
+    /// <summary>
+    /// Looks for an update without downloading or applying it, for an application that has been
+    /// running a while and wants to offer the update rather than impose it. Follows the same
+    /// channel, pin and source rules as <see cref="StartupAsync"/>.
+    /// </summary>
+    /// <returns>
+    /// The update, or null when there is none, the version is pinned, the application is not
+    /// an installed Velopack app (a debug run, say), or the check failed. A failure is logged,
+    /// not thrown: a background check has nobody to tell, and the next one may well work.
+    /// </returns>
+    public static Task<AvailableUpdate?> CheckForUpdateAsync(
+        string applicationName,
+        string? sourceUrl = null,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.Run(async () =>
+        {
+            var logStep = "Background update check begin";
+            try
+            {
+                if (IsVersionPinned(applicationName))
+                {
+                    return null;
+                }
+
+                var (mgr, source, channel) = CreateUpdateManager(applicationName, sourceUrl);
+                if (!mgr.IsInstalled)
+                {
+                    Log(applicationName, "Background update check skipped: not an installed application");
+                    return null;
+                }
+
+                logStep = "Check for new version";
+                var info = await mgr.CheckForUpdatesAsync().ConfigureAwait(false);
+                Log(applicationName, $"Background check: newVersion = {info?.TargetFullRelease.Version}");
+                if (info == null)
+                {
+                    return null;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                logStep = "Read release notes";
+                var releases = await ReadReleaseNotesAsync(applicationName, mgr, source, channel, info)
+                    .ConfigureAwait(false);
+
+                return new AvailableUpdate(mgr, info, releases);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Log(applicationName, $"Step: {logStep} Exception: {ex.Message} {Environment.NewLine} StackTrace: {ex.StackTrace}");
+                return null;
+            }
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// The notes of every release between the running version and the update, read from the
+    /// release feed. The update itself only carries its own release's notes, and an app a few
+    /// releases behind should hear about all of them.
+    /// </summary>
+    private static async Task<IReadOnlyList<ReleaseNote>> ReadReleaseNotesAsync(
+        string applicationName,
+        UpdateManager mgr,
+        IUpdateSource source,
+        string channel,
+        UpdateInfo info)
+    {
+        try
+        {
+            var feed = await source.GetReleaseFeed(new SilentVelopackLogger(), mgr.AppId, channel)
+                .ConfigureAwait(false);
+            return SelectReleaseNotes(feed.Assets, mgr.CurrentVersion, info.TargetFullRelease.Version);
+        }
+        catch (Exception ex)
+        {
+            // The update is still worth offering; it just says less about itself.
+            Log(applicationName, $"Could not read the release feed for notes: {ex.Message}");
+            return SelectReleaseNotes([info.TargetFullRelease], mgr.CurrentVersion, info.TargetFullRelease.Version);
+        }
+    }
+
+    /// <summary>
+    /// The notes of each full release newer than <paramref name="current"/> and no newer than
+    /// <paramref name="target"/>, newest first. Releases without notes are left out.
+    /// </summary>
+    internal static IReadOnlyList<ReleaseNote> SelectReleaseNotes(
+        IEnumerable<VelopackAsset> assets,
+        SemanticVersion? current,
+        SemanticVersion target)
+    {
+        return assets
+            .Where(a => a.Type == VelopackAssetType.Full)
+            .Where(a => a.Version != null && a.Version <= target && (current == null || a.Version > current))
+            .Where(a => !string.IsNullOrWhiteSpace(a.NotesMarkdown))
+            .GroupBy(a => a.Version.ToString())
+            .Select(g => g.First())
+            .OrderByDescending(a => a.Version)
+            .Select(a => new ReleaseNote(a.Version.ToString(), a.NotesMarkdown.Trim()))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Downloads an update found by <see cref="CheckForUpdateAsync"/>, ready for
+    /// <see cref="ApplyUpdateOnExit"/>. Unlike the startup update, this throws on failure: the
+    /// user asked for it and is waiting on the answer.
+    /// </summary>
+    /// <param name="progress">
+    /// Called with <see cref="DownloadStarting"/>, then 0-100, then <see cref="DownloadFinished"/>,
+    /// on a background thread: the same sequence as <see cref="StartupAsync"/>, so the same
+    /// <c>DownloadProgressReporter</c> works for both.
+    /// </param>
+    public static Task DownloadUpdateAsync(
+        AvailableUpdate update,
+        Action<int>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var applicationName = update.Manager.AppId ?? "Velopack";
+        return Task.Run(async () =>
+        {
+            Report(applicationName, progress, DownloadStarting);
+            await update.Manager.DownloadUpdatesAsync(
+                    update.Info,
+                    p => Report(applicationName, progress, p),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            update.IsDownloaded = true;
+            Report(applicationName, progress, DownloadFinished);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts Velopack's updater, which waits for this process to exit, applies the downloaded
+    /// update and starts the application again. The caller must then shut down - promptly, as
+    /// the updater gives up after a minute. Unlike <see cref="StartupAsync"/> this does not end
+    /// the process itself, so an application that has been running a while can close its
+    /// windows and stop its services on the way out.
+    /// </summary>
+    public static void ApplyUpdateOnExit(AvailableUpdate update, string[]? restartArgs = null)
+    {
+        if (!update.IsDownloaded)
+            throw new InvalidOperationException("Download the update with DownloadUpdateAsync before applying it.");
+
+        update.Manager.WaitExitThenApplyUpdates(update.Info.TargetFullRelease, silent: false, restart: true,
+            restartArgs ?? []);
+    }
+
+    /// <summary>Velopack wants a logger for the feed read; the bootstrapper keeps its own log.</summary>
+    private sealed class SilentVelopackLogger : global::Velopack.Logging.IVelopackLogger
+    {
+        public void Log(global::Velopack.Logging.VelopackLogLevel logLevel, string? message, Exception? exception)
+        {
         }
     }
 
